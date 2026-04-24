@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bingo de Personalidades 🎉</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0e17;
+    --card: #1a1828;
+    --accent: #ff6b35;
+    --accent2: #ffd166;
+    --accent3: #06d6a0;
+    --text: #fffffe;
+    --muted: #a7a9be;
+    --cell-empty: #221f35;
+    --cell-filled: #ff6b35;
+    --cell-bingo: #06d6a0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background blobs */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200px; left: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(255,107,53,0.12) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -200px; right: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(6,214,160,0.1) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 24px 16px 60px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 32px;
+    animation: fadeDown 0.6s ease both;
+  }
+
+  .tag {
+    display: inline-block;
+    background: rgba(255,107,53,0.15);
+    border: 1px solid rgba(255,107,53,0.4);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 12px;
+  }
+
+  h1 {
+    font-family: 'Archivo Black', sans-serif;
+    font-size: clamp(28px, 7vw, 48px);
+    line-height: 1.05;
+    margin-bottom: 8px;
+  }
+
+  h1 span { color: var(--accent); }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
+    max-width: 380px;
+    margin: 0 auto;
+  }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 24px;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+
+  .btn {
+    flex: 1;
+    padding: 12px 16px;
+    border: none;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+  }
+  .btn-primary:hover { background: #e85a25; transform: translateY(-1px); }
+
+  .btn-secondary {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .btn-secondary:hover { background: #252238; transform: translateY(-1px); }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid rgba(255,255,255,0.1);
+    font-size: 13px;
+    flex: 0 0 auto;
+    padding: 12px 14px;
+  }
+  .btn-ghost:hover { color: var(--text); border-color: rgba(255,255,255,0.3); }
+
+  /* Progress bar */
+  .progress-bar {
+    background: var(--card);
+    border-radius: 8px;
+    height: 6px;
+    margin-bottom: 24px;
+    overflow: hidden;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+
+  /* Grid */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    animation: fadeUp 0.6s 0.4s ease both;
+  }
+
+  .cell {
+    aspect-ratio: 1;
+    background: var(--cell-empty);
+    border-radius: 10px;
+    padding: 6px;
+    cursor: pointer;
+    transition: all 0.25s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    position: relative;
+    border: 1.5px solid transparent;
+    overflow: hidden;
+  }
+
+  .cell:hover {
+    border-color: rgba(255,107,53,0.4);
+    transform: scale(1.03);
+  }
+
+  .cell.free {
+    background: linear-gradient(135deg, var(--accent2), #ffb703);
+    cursor: default;
+  }
+
+  .cell.free .cell-text { color: #1a1200; font-weight: 700; font-size: 10px; }
+
+  .cell.marked {
+    background: rgba(255,107,53,0.2);
+    border-color: var(--accent);
+  }
+
+  .cell.bingo-line {
+    background: rgba(6,214,160,0.2);
+    border-color: var(--accent3);
+    animation: pulse 1s ease infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(6,214,160,0.4); }
+    50% { box-shadow: 0 0 0 6px rgba(6,214,160,0); }
+  }
+
+  .cell-emoji {
+    font-size: clamp(14px, 3.5vw, 20px);
+    margin-bottom: 2px;
+    line-height: 1;
+  }
+
+  .cell-text {
+    font-size: clamp(7px, 1.8vw, 10px);
+    line-height: 1.2;
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .cell-name {
+    font-size: clamp(6px, 1.5vw, 9px);
+    color: var(--accent2);
+    font-weight: 700;
+    margin-top: 2px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cell.marked .cell-name { color: var(--accent); }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+
+  .modal-overlay.open {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .modal {
+    background: var(--card);
+    border-radius: 24px 24px 0 0;
+    padding: 28px 24px 40px;
+    width: 100%;
+    max-width: 500px;
+    transform: translateY(100%);
+    transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+    border-top: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .modal-overlay.open .modal {
+    transform: translateY(0);
+  }
+
+  .modal-handle {
+    width: 40px;
+    height: 4px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 2px;
+    margin: 0 auto 20px;
+  }
+
+  .modal-emoji {
+    font-size: 40px;
+    text-align: center;
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .modal-title {
+    font-family: 'Archivo Black', sans-serif;
+    font-size: 20px;
+    text-align: center;
+    margin-bottom: 4px;
+  }
+
+  .modal-desc {
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+    margin-bottom: 20px;
+    line-height: 1.4;
+  }
+
+  .modal-input {
+    width: 100%;
+    background: rgba(255,255,255,0.06);
+    border: 1.5px solid rgba(255,255,255,0.15);
+    border-radius: 12px;
+    padding: 14px 16px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.2s;
+    margin-bottom: 12px;
+  }
+
+  .modal-input:focus { border-color: var(--accent); }
+  .modal-input::placeholder { color: rgba(255,255,255,0.25); }
+
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+  }
+
+  /* Bingo celebration */
+  .bingo-banner {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 200;
+    padding: 20px;
+    text-align: center;
+    background: linear-gradient(135deg, var(--accent3), #0fa37f);
+    animation: slideDown 0.4s ease;
+  }
+
+  .bingo-banner.show { display: block; }
+
+  .bingo-banner h2 {
+    font-family: 'Archivo Black', sans-serif;
+    font-size: 28px;
+    color: #0f0e17;
+  }
+
+  .bingo-banner p {
+    color: rgba(0,0,0,0.7);
+    font-size: 14px;
+  }
+
+  /* Instructions */
+  .instructions {
+    margin-top: 28px;
+    background: var(--card);
+    border-radius: 16px;
+    padding: 20px;
+    border: 1px solid rgba(255,255,255,0.06);
+    animation: fadeUp 0.6s 0.5s ease both;
+  }
+
+  .instructions h3 {
+    font-family: 'Archivo Black', sans-serif;
+    font-size: 14px;
+    margin-bottom: 12px;
+    color: var(--accent2);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .step {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 10px;
+    align-items: flex-start;
+  }
+
+  .step-num {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    background: rgba(255,107,53,0.15);
+    border: 1px solid rgba(255,107,53,0.3);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .step p { font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .step p strong { color: var(--text); }
+
+  /* Confetti canvas */
+  #confetti-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 150;
+  }
+
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes slideDown {
+    from { transform: translateY(-100%); }
+    to { transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="confetti-canvas"></canvas>
+
+<div class="bingo-banner" id="fullBanner" style="background: linear-gradient(135deg, #ffd166, #ff6b35);">
+  <h2>🏆 ¡CARTÓN LLENO!</h2>
+  <p>¡Llenaste todas las casillas! ¡Eres el/la campeón/a!</p>
+</div>
+
+<div class="bingo-banner" id="bingoBanner">
+  <h2>🎉 ¡BINGO!</h2>
+  <p>¡Línea completada! ¡Grita BINGO!</p>
+</div>
+
+<div class="container">
+  <header>
+    <div class="tag">Compartir de equipo</div>
+    <h1>Bingo de<br><span>Personalidades</span></h1>
+    <p class="subtitle">Encuentra a alguien del equipo que cumpla cada descripción y escribe su nombre en la casilla.</p>
+  </header>
+
+  <div class="controls">
+    <button class="btn btn-primary" onclick="generateCard()">🎲 Nuevo cartón</button>
+    <button class="btn btn-secondary" onclick="resetCard()">🔄 Borrar nombres</button>
+    <button class="btn btn-ghost" onclick="window.print()">🖨️</button>
+  </div>
+
+  <div class="progress-label">
+    <span>Progreso</span>
+    <span id="progressText">0 / 24 casillas</span>
+  </div>
+  <div class="progress-bar">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <div class="grid" id="bingoGrid"></div>
+
+  <div class="instructions">
+    <h3>¿Cómo jugar?</h3>
+    <div class="step">
+      <div class="step-num">1</div>
+      <p><strong>Camina y habla en privado</strong> con tus compañeros, de uno en uno.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <p>Pregúntales si les aplica alguna descripción — <strong>sin anunciarlo en voz alta</strong>.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <p><strong>Toca la casilla</strong> y escribe el nombre de quien cumple esa descripción.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <p>Una persona puede aparecer en <strong>más de una casilla</strong> si le aplican varias descripciones.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">5</div>
+      <p>Completa una <strong>línea horizontal, vertical o diagonal</strong> y grita ¡BINGO!</p>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay" onclick="handleOverlayClick(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <span class="modal-emoji" id="modalEmoji"></span>
+    <h2 class="modal-title" id="modalTitle"></h2>
+    <p class="modal-desc" id="modalDesc"></p>
+    <input class="modal-input" id="modalInput" type="text" placeholder="Nombre de esa persona..." maxlength="30" />
+    <div class="modal-actions">
+      <button class="btn btn-secondary" style="flex:1" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" style="flex:2" onclick="confirmName()">✓ Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const ALL_ITEMS = [
+  { emoji: "🧦", text: "Marca la media derecha para ponérsela siempre en el mismo pie" },
+  { emoji: "🎬", text: "Tiene alma de filmmaker" },
+  { emoji: "🃏", text: "Colecciona cartas" },
+  { emoji: "🚗", text: "Colecciona autos a escala y figuras de acción" },
+  { emoji: "🎵", text: "Quería ser productor musical" },
+  { emoji: "👁️", text: "Arma cubos de Rubik con los ojos vendados" },
+  { emoji: "🎹", text: "Aprendiendo piano (dejó la guitarra por una fractura)" },
+  { emoji: "🕺", text: "De niño practicó danza contemporánea" },
+  { emoji: "🎭", text: "Hace improvisación teatral" },
+  { emoji: "💪", text: "Fanática del gym" },
+  { emoji: "🥗", text: "Le apasiona la alimentación saludable" },
+  { emoji: "🛏️", text: "Tiende la cama apenas se levanta" },
+  { emoji: "♟️", text: "Ganó un concurso de ajedrez en 5to grado" },
+  { emoji: "🐶", text: "Tiene un perro llamado Río" },
+  { emoji: "💑", text: "Tiene una agencia de marketing con su esposa" },
+  { emoji: "⛸️", text: "Patina todos los fines de semana" },
+  { emoji: "☢️", text: "Experto en supervivencia nuclear gracias a Fallout" },
+  { emoji: "🤝", text: "Edición limitada: se considera muy fiel" },
+  { emoji: "🐘", text: "Su animal favorito es el elefante" },
+  { emoji: "🥋", text: "Practica Krav Maga" },
+  { emoji: "💃", text: "Baila todo como vallenato" },
+  { emoji: "🧀", text: "Ama el mote de queso" },
+  { emoji: "🌊", text: "Su primer trabajo fue instalando fibra óptica en zonas remotas de Colombia" },
+  { emoji: "😅", text: "De genio terrible y los proveedores son sus víctimas favoritas" },
+];
+
+const FREE_CELL = { emoji: "⭐", text: "¡GRATIS!", free: true };
+
+let currentCard = [];
+let cellNames = {};
+let selectedCell = null;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function generateCard() {
+  const shuffled = shuffle(ALL_ITEMS).slice(0, 24);
+  currentCard = [];
+  cellNames = {};
+  // Insert free cell at position 12 (center of 5x5)
+  for (let i = 0; i < 25; i++) {
+    if (i === 12) currentCard.push(FREE_CELL);
+    else currentCard.push(shuffled[i < 12 ? i : i - 1]);
+  }
+  renderGrid();
+  updateProgress();
+}
+
+function renderGrid() {
+  const grid = document.getElementById('bingoGrid');
+  grid.innerHTML = '';
+  currentCard.forEach((item, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'cell' + (item.free ? ' free' : '') + (cellNames[i] ? ' marked' : '');
+    cell.innerHTML = `
+      <div class="cell-emoji">${item.emoji}</div>
+      <div class="cell-text">${item.text}</div>
+      ${cellNames[i] ? `<div class="cell-name">${cellNames[i]}</div>` : ''}
+    `;
+    if (!item.free) cell.onclick = () => openModal(i);
+    grid.appendChild(cell);
+  });
+  highlightBingoLines();
+}
+
+function openModal(index) {
+  selectedCell = index;
+  const item = currentCard[index];
+  document.getElementById('modalEmoji').textContent = item.emoji;
+  document.getElementById('modalTitle').textContent = item.text;
+  document.getElementById('modalDesc').textContent = '';
+  document.getElementById('modalInput').value = cellNames[index] || '';
+  document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(() => document.getElementById('modalInput').focus(), 400);
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  selectedCell = null;
+}
+
+function handleOverlayClick(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+}
+
+document.getElementById('modalInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') confirmName();
+  if (e.key === 'Escape') closeModal();
+});
+
+function confirmName() {
+  const name = document.getElementById('modalInput').value.trim();
+  if (selectedCell === null) return;
+  if (name) {
+    cellNames[selectedCell] = name;
+  } else {
+    delete cellNames[selectedCell];
+  }
+  closeModal();
+  renderGrid();
+  updateProgress();
+  checkBingo();
+}
+
+function resetCard() {
+  cellNames = {};
+  renderGrid();
+  updateProgress();
+}
+
+function updateProgress() {
+  const filled = Object.keys(cellNames).length;
+  document.getElementById('progressText').textContent = `${filled} / 24 casillas`;
+  document.getElementById('progressFill').style.width = `${(filled / 24) * 100}%`;
+}
+
+function getBingoLines() {
+  const lines = [];
+  // Rows
+  for (let r = 0; r < 5; r++) lines.push([r*5, r*5+1, r*5+2, r*5+3, r*5+4]);
+  // Cols
+  for (let c = 0; c < 5; c++) lines.push([c, c+5, c+10, c+15, c+20]);
+  // Diagonals
+  lines.push([0,6,12,18,24]);
+  lines.push([4,8,12,16,20]);
+  return lines;
+}
+
+function isCellComplete(i) {
+  return currentCard[i].free || !!cellNames[i];
+}
+
+function highlightBingoLines() {
+  const cells = document.querySelectorAll('.cell');
+  cells.forEach(c => c.classList.remove('bingo-line'));
+  getBingoLines().forEach(line => {
+    if (line.every(i => isCellComplete(i))) {
+      line.forEach(i => cells[i].classList.add('bingo-line'));
+    }
+  });
+}
+
+function checkBingo() {
+  const allFilled = Array.from({length: 25}, (_, i) => i).every(i => isCellComplete(i));
+  if (allFilled) {
+    document.getElementById("fullBanner").classList.add("show");
+    launchConfetti();
+    launchConfetti();
+    setTimeout(() => document.getElementById("fullBanner").classList.remove("show"), 5000);
+    return;
+  }
+  const hasBingo = getBingoLines().some(line => line.every(i => isCellComplete(i)));
+  if (hasBingo) {
+    document.getElementById('bingoBanner').classList.add('show');
+    launchConfetti();
+    setTimeout(() => document.getElementById('bingoBanner').classList.remove('show'), 4000);
+  }
+}
+
+// Simple confetti
+function launchConfetti() {
+  const canvas = document.getElementById('confetti-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const colors = ['#ff6b35','#ffd166','#06d6a0','#118ab2','#ef476f'];
+  const pieces = Array.from({length: 120}, () => ({
+    x: Math.random() * canvas.width,
+    y: -10,
+    w: Math.random() * 10 + 5,
+    h: Math.random() * 6 + 3,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    rot: Math.random() * Math.PI * 2,
+    vx: (Math.random() - 0.5) * 4,
+    vy: Math.random() * 4 + 2,
+    vr: (Math.random() - 0.5) * 0.2
+  }));
+  let frame = 0;
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    pieces.forEach(p => {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+      ctx.restore();
+      p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+    });
+    frame++;
+    if (frame < 120) requestAnimationFrame(draw);
+    else ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  draw();
+}
+
+// Init
+generateCard();
+</script>
+</body>
+</html>
